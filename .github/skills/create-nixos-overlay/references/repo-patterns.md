@@ -13,6 +13,7 @@ Existing examples:
 - `copilot` packages an npm tarball and wraps a Node entry point.
 - `flux9s` packages a release tarball and uses `autoPatchelfHook` plus runtime libraries.
 - `azure-workload-identity` packages a release tarball with a direct binary install.
+- `herdr-core` packages a release tarball from a self-hosted release server; `scripts/update-overlay.sh`'s `release-manifest` updater reads the server's `latest.json` and checks the published checksum.
 
 Interpretation guidance:
 

@@ -12,6 +12,7 @@
     sbx
     pi
     herdr
+    herdr-core
     # archon
     # some-package
 

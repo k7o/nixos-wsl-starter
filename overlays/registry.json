@@ -71,6 +71,15 @@
       }
     },
     {
+      "attribute": "herdr-core",
+      "directory": "herdr-core",
+      "updater": {
+        "type": "release-manifest",
+        "manifestUrl": "https://releases.herdr.dev/core/latest.json",
+        "target": "linux-x86_64"
+      }
+    },
+    {
       "attribute": "dotnet-sdk-11",
       "directory": "dotnet-sdk-11",
       "updater": {

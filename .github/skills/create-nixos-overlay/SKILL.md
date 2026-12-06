@@ -65,6 +65,7 @@ If any of those are missing, ask only for the missing values.
 - Other direct download:
   - Use the upstream endpoint that returns a stable latest version or explicit version metadata.
   - Store only the fields needed to reproduce the fetch.
+  - When the upstream publishes one JSON manifest with versions and per-target urls/checksums (e.g. `releases.herdr.dev/core/latest.json`), use the `release-manifest` updater: `manifestUrl`, `target`, and the optional `versionPath` (`".version"`), `targetsPath` (`".targets"`), `urlField` (`"url"`), `sha256Field` (`"sha256"`). The updater also verifies the published checksum against the downloaded artifact and aborts on a mismatch.
 
 ### Packaging Shape
 

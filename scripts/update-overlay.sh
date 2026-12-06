@@ -339,7 +339,7 @@ update_overlay() {
     exit 1
   }
 
-  local directory updater_type extra_fields version url hash hash_nix
+  local directory updater_type extra_fields version url hash hash_nix manifest_sha="" expected_nix=""
   directory=$(jq -r '.directory' <<<"$overlay_json")
   updater_type=$(jq -r '.updater.type' <<<"$overlay_json")
   extra_fields=$(jq -c '.updater.extraVersionFields // {}' <<<"$overlay_json")
@@ -392,6 +392,23 @@ update_overlay() {
       echo "Updated overlays/${directory}/releases.nix and versions.json (${version})."
       return 0
       ;;
+    release-manifest)
+      # A release server that publishes a single JSON manifest mapping versions
+      # and per-target urls/checksums (e.g. releases.herdr.dev/core/latest.json)
+      # instead of GitHub release assets or a package registry.
+      local manifest_url version_path targets_path target url_field sha_field entry
+      manifest_url=$(jq -er '.updater.manifestUrl' <<<"$overlay_json")
+      target=$(jq -er '.updater.target' <<<"$overlay_json")
+      version_path=$(jq -r '.updater.versionPath // ".version"' <<<"$overlay_json")
+      targets_path=$(jq -r '.updater.targetsPath // ".targets"' <<<"$overlay_json")
+      url_field=$(jq -r '.updater.urlField // "url"' <<<"$overlay_json")
+      sha_field=$(jq -r '.updater.sha256Field // "sha256"' <<<"$overlay_json")
+      metadata=$(curl -fsSL "$manifest_url")
+      version=$(jq -er "$version_path" <<<"$metadata")
+      entry=$(jq -cer --arg target "$target" "${targets_path}[\$target]" <<<"$metadata")
+      url=$(jq -er --arg field "$url_field" '.[$field]' <<<"$entry")
+      manifest_sha=$(jq -er --arg field "$sha_field" '.[$field]' <<<"$entry")
+      ;;
     *)
       echo "Unsupported updater type: $updater_type" >&2
       exit 1
@@ -400,6 +417,16 @@ update_overlay() {
 
   hash=$(nix-prefetch-url --type sha256 "$url")
   hash_nix=$(nix hash convert --hash-algo sha256 "$hash")
+
+  # The manifest advertises the checksum the release was published with; refuse
+  # to write a version file when the server and the download disagree.
+  if [[ -n "$manifest_sha" ]]; then
+    expected_nix=$(nix hash convert --to sri --hash-algo sha256 "$manifest_sha")
+    if [[ "$expected_nix" != "$hash_nix" ]]; then
+      echo "Checksum mismatch for $url: manifest says ${expected_nix}, download is ${hash_nix}" >&2
+      exit 1
+    fi
+  fi
   write_versions_file "$directory" "$version" "$hash_nix" "$extra_fields"
   echo "Updated overlays/${directory}/versions.json to ${version} (sha256: ${hash_nix})."
 }
